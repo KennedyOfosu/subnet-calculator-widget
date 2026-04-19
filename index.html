@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Network Calculator Widget</title>
+  <meta name="description" content="A sleek subnet calculator widget with a live smartwatch-style statistics display for networking students." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400;500;700&family=Share+Tech+Mono&family=Outfit:wght@300;400;600;700;800;900&display=swap"
+    rel="stylesheet">
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --orange: #FF4E0D;
+      --orange-glow: rgba(255, 78, 13, 0.4);
+      --bg: #0a0a0a;
+      --surface: #111111;
+      --surface2: #1a1a1a;
+      --border: #252525;
+      --text-primary: #ffffff;
+      --text-muted: #666666;
+      --text-dim: #3a3a3a;
+      --error: #f85149;
+      --theme-btn-bg: #1a1a1a;
+      --theme-btn-border: #333;
+      --theme-btn-color: #aaa;
+    }
+
+    /* ── LIGHT MODE OVERRIDES ──────────────────── */
+    [data-theme="light"] {
+      --bg: #f4f4f0;
+      --surface: #ffffff;
+      --surface2: #ebebе6;
+      --border: #d8d8d2;
+      --text-primary: #111111;
+      --text-muted: #6b6b6b;
+      --text-dim: #b0b0a8;
+      --theme-btn-bg: #ffffff;
+      --theme-btn-border: #d0d0c8;
+      --theme-btn-color: #444;
+    }
+
+    [data-theme="light"] .watch-widget {
+      background: #ffffff;
+      border-color: #e0e0d8;
+      box-shadow: 0 16px 60px rgba(0,0,0,0.10), inset 0 1px 0 rgba(255,255,255,0.8);
+    }
+
+    [data-theme="light"] .watch-widget::before {
+      background: radial-gradient(circle, rgba(255, 78, 13, 0.08) 0%, transparent 70%);
+    }
+
+    [data-theme="light"] .watch-date,
+    [data-theme="light"] .watch-hhmm { color: #222; }
+    [data-theme="light"] .watch-sec  { color: #999; }
+
+    [data-theme="light"] .watch-divider { border-color: #e0e0d8; }
+
+    [data-theme="light"] .watch-seg-section {
+      background: #f7f7f3;
+      border-color: #e0e0d8;
+    }
+
+    [data-theme="light"] .watch-seg-scale { color: #bbb; }
+
+    [data-theme="light"] .watch-seg-bar {
+      background: #e4e4de;
+    }
+
+    [data-theme="light"] .watch-seg-stats { border-color: #e0e0d8; }
+    [data-theme="light"] .watch-meter-count { color: #333; }
+    [data-theme="light"] .watch-meter-label { color: #999; }
+
+    [data-theme="light"] .watch-outputs-count { color: #111; }
+    [data-theme="light"] .watch-outputs-label { color: #999; }
+
+    [data-theme="light"] .watch-icon {
+      background: #f0f0eb;
+      border-color: #ddd;
+      color: #999;
+    }
+
+    [data-theme="light"] .card {
+      background: #ffffff;
+      border-color: #e0e0d8;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.08);
+    }
+
+    [data-theme="light"] .input-row {
+      background: #f7f7f3;
+      border-color: #d8d8d2;
+    }
+
+    [data-theme="light"] .input-row input {
+      color: #111;
+    }
+
+    [data-theme="light"] .data-grid {
+      background: #f7f7f3;
+      border-color: #e0e0d8;
+    }
+
+    [data-theme="light"] .data-row {
+      border-color: #e8e8e2;
+    }
+
+    [data-theme="light"] .bits-section {
+      background: #f7f7f3;
+      border-color: #e0e0d8;
+    }
+
+    [data-theme="light"] .bits-rule {
+      border-color: #ddd;
+    }
+
+    [data-theme="light"] .b0 {
+      background: #e8e8e2;
+      color: #bbb;
+    }
+
+    html,
+    body {
+      height: 100%;
+      min-height: 100vh;
+      background: var(--bg);
+      font-family: 'Share Tech Mono', 'Google Sans Code', 'Outfit', sans-serif;
+      color: var(--text-primary);
+      overflow-x: hidden;
+    }
+
+    /* ── FULL PAGE WRAPPER ──────────────────────────── */
+    .page {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      position: relative;
+    }
+
+    /* ── CENTER DIVIDER LINE ──────────────────────── */
+    .page::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 1px;
+      height: 100%;
+      background: linear-gradient(to bottom,
+          transparent 0%,
+          var(--border) 15%,
+          var(--border) 85%,
+          transparent 100%);
+      pointer-events: none;
+    }
+
+    /* ── LEFT COLUMN ────────────────────────────────── */
+    .col-left {
+      display: flex;
+      flex-direction: column;
+      padding: 44px 60px 60px 64px;
+      position: relative;
+    }
+
+    .brand-label {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--orange);
+      margin-bottom: 20px;
+    }
+
+    .hero-text {
+      margin-top: 20px;
+      padding-bottom: 10px;
+    }
+
+    .hero-headline {
+      font-size: 48px;
+      font-weight: 900;
+      line-height: 1.15;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+      margin-bottom: 28px;
+    }
+
+    .hero-sub {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text-muted);
+      line-height: 1.7;
+      max-width: 300px;
+    }
+
+    /* ── RIGHT COLUMN ───────────────────────────────── */
+    .col-right {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 64px 60px 60px;
+    }
+
+    /* ── CARD ─────────────────────────────────────── */
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: #111111;
+      border-radius: 20px;
+      padding: 26px 22px 22px;
+      border: 1px solid #1e1e1e;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* ── CARD HEADER ────────────────────────────────── */
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .card-title-block {
+      flex: 1;
+    }
+
+    .card-eyebrow {
+      font-size: 9px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .card-net-display {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 17px;
+      color: var(--text-primary);
+      letter-spacing: 0.04em;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      margin-left: 12px;
+    }
+
+    .cidr-badge {
+      background: var(--orange);
+      color: #fff;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 11px;
+      border-radius: 50px;
+      letter-spacing: 0.06em;
+      opacity: 0;
+      transition: opacity 0.4s;
+      white-space: nowrap;
+    }
+
+    .cidr-badge.visible {
+      opacity: 1;
+    }
+
+    /* ── IP CLASS BADGE ─────────────────────────────── */
+    .ip-class-badge {
+      background: transparent;
+      color: var(--orange);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 50px;
+      letter-spacing: 0.08em;
+      border: 1.5px solid var(--orange);
+      opacity: 0;
+      transition: opacity 0.4s;
+      white-space: nowrap;
+    }
+
+    .ip-class-badge.visible {
+      opacity: 1;
+    }
+
+    /* ── HISTORY LOG ────────────────────────────────── */
+    .history-panel {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .history-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      margin-bottom: 8px;
+      user-select: none;
+    }
+
+    .history-toggle-label {
+      font-size: 11px;
+      color: #888;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-family: 'Outfit', sans-serif;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .history-toggle-label .hist-count-badge {
+      background: var(--orange);
+      color: #fff;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 50px;
+      letter-spacing: 0.05em;
+    }
+
+    .history-chevron {
+      width: 16px;
+      height: 16px;
+      color: #555;
+      transition: transform 0.25s ease;
+      flex-shrink: 0;
+    }
+
+    .history-chevron.open {
+      transform: rotate(180deg);
+    }
+
+    .history-list-wrap {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.35s ease;
+    }
+
+    .history-list-wrap.open {
+      max-height: 600px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-item {
+      background: #0f0f0f;
+      border: 1px solid #222;
+      border-radius: 10px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .history-item:hover {
+      border-color: var(--orange);
+      background: #141414;
+    }
+
+    .history-item-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .history-item-ip {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: #aaa;
+      letter-spacing: 0.04em;
+    }
+
+    .history-item-net {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      color: #fff;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-item-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .history-item-class {
+      background: transparent;
+      color: var(--orange);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 50px;
+      border: 1px solid var(--orange);
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+
+    .history-item-time {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      color: #444;
+      letter-spacing: 0.05em;
+    }
+
+    .history-clear-btn {
+      align-self: flex-end;
+      margin-top: 8px;
+      background: transparent;
+      border: 1px solid #2a2a2a;
+      color: #555;
+      font-family: 'Outfit', sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .history-clear-btn:hover {
+      border-color: var(--error);
+      color: var(--error);
+    }
+
+    [data-theme="light"] .history-item {
+      background: #f7f7f3;
+      border-color: #e0e0d8;
+    }
+
+    [data-theme="light"] .history-item:hover {
+      background: #efefea;
+      border-color: var(--orange);
+    }
+
+    [data-theme="light"] .history-item-ip { color: #888; }
+    [data-theme="light"] .history-item-net { color: #111; }
+    [data-theme="light"] .history-item-time { color: #bbb; }
+    [data-theme="light"] .history-clear-btn { border-color: #ddd; color: #aaa; }
+
+    /* ── DID YOU KNOW TIP PANEL ─────────────────────── */
+    .tip-panel {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      animation: slideIn 0.35s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tip-panel::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--orange) 0%, transparent 100%);
+      border-radius: 14px 14px 0 0;
+    }
+
+    .tip-icon {
+      font-size: 16px;
+      line-height: 1;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .tip-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tip-label {
+      font-size: 8px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--orange);
+      font-weight: 700;
+      margin-bottom: 5px;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    .tip-text {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.6;
+      letter-spacing: 0.02em;
+    }
+
+    .tip-refresh-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: border-color 0.2s, color 0.2s, transform 0.35s ease;
+      margin-top: 1px;
+    }
+
+    .tip-refresh-btn:hover {
+      border-color: var(--orange);
+      color: var(--orange);
+    }
+
+    .tip-refresh-btn:active {
+      transform: rotate(180deg);
+    }
+
+    .tip-refresh-btn svg {
+      width: 13px;
+      height: 13px;
+    }
+
+    .tip-progress {
+      margin-top: 8px;
+      height: 2px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .tip-progress-bar {
+      height: 100%;
+      background: var(--orange);
+      border-radius: 2px;
+      width: 100%;
+      transform-origin: left;
+      transition: transform 15s linear;
+    }
+
+    /* ── REFRESH BUTTON ─────────────────────────────── */
+    .refresh-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.35s ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .refresh-btn.visible {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .refresh-btn:hover {
+      background: var(--orange);
+      border-color: var(--orange);
+      color: #fff;
+    }
+
+    .refresh-btn:active {
+      transform: rotate(180deg);
+    }
+
+    .refresh-btn svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    /* ── INPUTS ─────────────────────────────────────── */
+    .inputs-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .input-row {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: border-color 0.2s;
+    }
+
+    .input-row:focus-within {
+      border-color: var(--orange);
+    }
+
+    .input-row.error {
+      border-color: var(--error);
+    }
+
+    .input-label {
+      font-size: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .input-row input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-primary);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      width: 100%;
+    }
+
+    .input-row input::placeholder {
+      color: var(--text-dim);
+    }
+
+    .err-text {
+      font-size: 8px;
+      color: var(--error);
+      letter-spacing: 0.06em;
+      display: none;
+      margin-top: 1px;
+    }
+
+    .err-text.show {
+      display: block;
+    }
+
+    /* ── CALCULATE BUTTON ───────────────────────────── */
+    .calc-btn {
+      width: 100%;
+      padding: 13px;
+      background: var(--orange);
+      border: none;
+      border-radius: 12px;
+      color: #fff;
+      font-family: 'Outfit', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s, box-shadow 0.2s, border-color 0.15s;
+      box-shadow: 0 4px 24px var(--orange-glow);
+    }
+
+    .calc-btn:hover {
+      background: #ff6a3d;
+      box-shadow: 0 6px 32px var(--orange-glow);
+    }
+
+    .calc-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* State shown after a successful result */
+    .calc-btn.new-calc {
+      background: transparent;
+      border: 1.5px solid var(--orange);
+      color: var(--orange);
+      box-shadow: none;
+    }
+
+    .calc-btn.new-calc:hover {
+      background: var(--orange);
+      color: #fff;
+      box-shadow: 0 4px 24px var(--orange-glow);
+    }
+
+    /* ── RESULTS ────────────────────────────────────── */
+    .results-panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      animation: slideIn 0.35s ease;
+    }
+
+    .results-panel.visible {
+      display: flex;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .highlight-card {
+      background: var(--orange);
+      border-radius: 14px;
+      padding: 14px 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .highlight-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.13) 0%, transparent 55%);
+    }
+
+    .hc-label {
+      font-size: 8px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.85);
+      font-weight: 700;
+    }
+
+    .hc-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-top: 3px;
+    }
+
+    .hc-value {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 22px;
+      color: #fff;
+      letter-spacing: 0.03em;
+    }
+
+    .hc-hosts {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.8);
+      letter-spacing: 0.05em;
+    }
+
+    .data-grid {
+      background: var(--surface2);
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .data-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+    }
+
+    .data-row:last-child {
+      border-bottom: none;
+    }
+
+    .data-key {
+      font-size: 9px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .data-val {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      color: var(--text-primary);
+      text-align: right;
+    }
+
+    .data-val.accent {
+      color: var(--orange);
+    }
+
+    .bits-section {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      overflow-x: auto;
+    }
+
+    .bits-section-title {
+      font-size: 8px;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 9px;
+      font-weight: 600;
+    }
+
+    .bits-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+      white-space: nowrap;
+    }
+
+    .bits-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .bits-lbl {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 8px;
+      color: var(--text-muted);
+      width: 42px;
+      flex-shrink: 0;
+      letter-spacing: 0.08em;
+    }
+
+    .bits-visual {
+      display: flex;
+      gap: 1px;
+    }
+
+    .bg {
+      display: flex;
+      gap: 1px;
+    }
+
+    .bsep {
+      width: 3px;
+    }
+
+    .bit {
+      width: 11px;
+      height: 14px;
+      border-radius: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 6px;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    .b1 {
+      background: rgba(255, 78, 13, 0.25);
+      color: var(--orange);
+    }
+
+    .b0 {
+      background: var(--surface);
+      color: var(--text-dim);
+    }
+
+    .bits-rule {
+      border: none;
+      border-top: 1px dashed #2a2a2a;
+      margin: 4px 0 4px 48px;
+    }
+
+    /* ── WATCH WIDGET ────────────────────────────────── */
+    .watch-widget {
+      flex: 1;
+      width: 100%;
+      background: #0d0d0d;
+      border-radius: 24px;
+      padding: 32px 32px 28px;
+      border: 1px solid #222;
+      box-shadow: 0 16px 60px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      font-family: 'Share Tech Mono', monospace;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .watch-widget::before {
+      content: '';
+      position: absolute;
+      top: -60px;
+      right: -60px;
+      width: 200px;
+      height: 200px;
+      background: radial-gradient(circle, rgba(255, 78, 13, 0.10) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .watch-date {
+      font-size: 16px;
+      font-weight: 400;
+      color: #aaa;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+
+    .watch-time {
+      display: flex;
+      align-items: flex-start;
+      line-height: 1;
+    }
+
+    .watch-hhmm {
+      font-size: 86px;
+      color: #fff;
+      letter-spacing: -0.03em;
+      font-weight: 400;
+    }
+
+    .watch-sec {
+      font-size: 30px;
+      color: #777;
+      margin-top: 14px;
+      margin-left: 6px;
+      letter-spacing: 0;
+    }
+
+    .watch-top {}
+    .watch-middle {}
+
+    .watch-divider {
+      border: none;
+      border-top: 1px solid #1e1e1e;
+      margin: 18px 0 14px;
+    }
+
+    .watch-bar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .watch-bar-label {
+      font-size: 13px;
+      color: #888;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    .watch-bar-badge {
+      background: var(--orange);
+      color: #fff;
+      font-family: 'Outfit', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 14px;
+      border-radius: 50px;
+      letter-spacing: 0.06em;
+    }
+
+    .watch-seg-section {
+      background: #111;
+      border: 1px solid #1e1e1e;
+      border-radius: 16px;
+      padding: 14px 16px 14px;
+    }
+
+    .watch-seg-scale {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: #444;
+      margin-bottom: 8px;
+      letter-spacing: 0.05em;
+    }
+
+    .watch-seg-scale span:first-child {
+      color: var(--orange);
+    }
+
+    .watch-seg-bars {
+      display: flex;
+      gap: 3px;
+      align-items: flex-end;
+      height: 52px;
+      width: 100%;
+    }
+
+    .watch-seg-bar {
+      flex: 1;
+      max-width: 8px;
+      min-width: 3px;
+      height: 100%;
+      border-radius: 3px 3px 2px 2px;
+      background: #1e1e1e;
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .watch-seg-bar.active {
+      background: var(--orange);
+      box-shadow: 0 0 5px rgba(255, 78, 13, 0.35);
+    }
+
+    .watch-seg-stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #1e1e1e;
+    }
+
+    .watch-meter-count {
+      font-size: 15px;
+      color: #ccc;
+      font-family: 'Share Tech Mono', monospace;
+      letter-spacing: 0.06em;
+    }
+
+    .watch-meter-label {
+      font-size: 10px;
+      color: #555;
+      font-family: 'Outfit', sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-top: 3px;
+    }
+
+    .watch-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 18px;
+    }
+
+    .watch-outputs {
+      font-family: 'Outfit', sans-serif;
+    }
+
+    .watch-outputs-count {
+      font-size: 42px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1;
+    }
+
+    .watch-outputs-label {
+      font-size: 11px;
+      color: #666;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+    .watch-icons {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .watch-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: #1a1a1a;
+      border: 1px solid #282828;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #666;
+      transition: color 0.3s, border-color 0.3s, box-shadow 0.3s;
+    }
+
+    .watch-icon.active {
+      color: var(--orange);
+      border-color: var(--orange);
+      box-shadow: 0 0 12px rgba(255, 78, 13, 0.4);
+    }
+
+    .watch-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    /* ── THEME TOGGLE BUTTON ─────────────────────────── */
+    .theme-toggle {
+      position: fixed;
+      top: 18px;
+      right: 24px;
+      z-index: 1000;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--theme-btn-bg);
+      border: 1px solid var(--theme-btn-border);
+      color: var(--theme-btn-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.25s, border-color 0.25s, color 0.25s, transform 0.35s ease, box-shadow 0.25s;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--orange);
+      color: var(--orange);
+      box-shadow: 0 4px 20px var(--orange-glow);
+    }
+
+    .theme-toggle:active {
+      transform: rotate(30deg) scale(0.92);
+    }
+
+    .theme-toggle svg {
+      width: 18px;
+      height: 18px;
+      transition: opacity 0.2s, transform 0.35s;
+    }
+
+    /* ── RESPONSIVE ─────────────────────────────────── */
+    @media (max-width: 860px) {
+      .page {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+
+      .page::after {
+        display: none;
+      }
+
+      .col-left {
+        padding: 40px 32px 32px;
+      }
+
+      .col-right {
+        padding: 32px 32px 60px;
+        justify-content: flex-start;
+      }
+
+      .hero-headline {
+        font-size: 48px;
+      }
+
+      .hero-text {
+        margin-top: 20px;
+      }
+
+      .watch-hhmm {
+        font-size: 60px;
+      }
+
+      .watch-outputs-count {
+        font-size: 32px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ── THEME TOGGLE ──────────────────────────── -->
+  <button class="theme-toggle" id="theme-toggle" title="Toggle light / dark mode" onclick="toggleTheme()">
+    <!-- Sun icon (shown in dark mode → click to switch to light) -->
+    <svg id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="4"/>
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+    </svg>
+    <!-- Moon icon (shown in light mode → click to switch to dark) -->
+    <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+    </svg>
+  </button>
+
+  <div class="page">
+
+    <!-- ── LEFT COLUMN ──────────────────────────── -->
+    <div class="col-left">
+      <div class="brand-label">Subnet Tool</div>
+
+      <!-- ── WATCH WIDGET ──────────────────────── -->
+      <div class="watch-widget" id="watch-widget">
+
+        <!-- Date -->
+        <div class="watch-date" id="watch-date">Tuesday 14</div>
+
+        <!-- Clock -->
+        <div class="watch-time">
+          <div class="watch-hhmm" id="watch-hhmm">00:00</div>
+          <div class="watch-sec" id="watch-sec">00</div>
+        </div>
+
+        <hr class="watch-divider">
+
+        <!-- Meter header -->
+        <div class="watch-bar-header">
+          <div class="watch-bar-label">Calculations</div>
+          <div class="watch-bar-badge" id="watch-session">0 this session</div>
+        </div>
+
+        <!-- Segmented bar meter -->
+        <div class="watch-seg-section">
+          <!-- Scale labels -->
+          <div class="watch-seg-scale">
+            <span>0</span><span>25</span><span>50</span>
+          </div>
+          <!-- Bar columns -->
+          <div class="watch-seg-bars" id="watch-seg-bars"></div>
+          <!-- Stats row below bars -->
+          <div class="watch-seg-stats">
+            <div>
+              <div class="watch-meter-count" id="watch-ip-count">0 calcs</div>
+              <div class="watch-meter-label">Total Calculations</div>
+            </div>
+            <div style="text-align:right">
+              <div class="watch-meter-count" id="watch-host-count">0</div>
+              <div class="watch-meter-label">Usable Hosts</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="watch-footer">
+          <div class="watch-outputs">
+            <div class="watch-outputs-count" id="watch-outputs">0</div>
+            <div class="watch-outputs-label">Completed Outputs</div>
+          </div>
+          <div class="watch-icons">
+            <!-- Network / LAN icon -->
+            <div class="watch-icon" id="wi-net" title="Network Activity">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <rect x="2" y="14" width="4" height="6" rx="1" />
+                <rect x="10" y="10" width="4" height="10" rx="1" />
+                <rect x="18" y="4" width="4" height="16" rx="1" />
+              </svg>
+            </div>
+            <!-- Subnet / IP icon -->
+            <div class="watch-icon" id="wi-ip" title="IP Status">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18M3 12h18" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /watch-widget -->
+
+      <!-- ── HISTORY LOG ──────────────────────────── -->
+      <div class="history-panel" id="history-panel">
+        <div class="history-toggle-row" id="history-toggle" onclick="toggleHistory()">
+          <div class="history-toggle-label">
+            History
+            <span class="hist-count-badge" id="hist-count-badge">0</span>
+          </div>
+          <svg class="history-chevron" id="history-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </div>
+        <div class="history-list-wrap" id="history-list-wrap">
+          <div class="history-list" id="history-list"></div>
+          <button class="history-clear-btn" id="history-clear-btn" onclick="clearHistory()">Clear History</button>
+        </div>
+      </div>
+
+      <div class="hero-text">
+        <h1 class="hero-headline">Master Your Networks, One Address at a Time</h1>
+        <p class="hero-sub">Quick subnet calculations at a glance. Enter IP and mask, get results instantly.</p>
+      </div>
+    </div>
+
+    <!-- ── RIGHT COLUMN ─────────────────────────── -->
+    <div class="col-right">
+      <div class="card">
+
+        <!-- Card Header -->
+        <div class="card-header">
+          <div class="card-title-block">
+            <div class="card-eyebrow">Network Calculator</div>
+            <div class="card-net-display" id="net-display">──.──.──.──</div>
+          </div>
+          <div class="header-right">
+            <div class="ip-class-badge" id="ip-class-badge"></div>
+            <div class="cidr-badge" id="cidr-badge">/──</div>
+            <button class="refresh-btn" id="refresh-btn" onclick="resetApp()" title="Reset">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Inputs -->
+        <div class="inputs-wrap">
+          <div class="input-row" id="row-ip">
+            <div class="input-label">IP Address</div>
+            <input id="ip" type="text" inputmode="decimal" placeholder="192.168.10.55" autocomplete="off"
+              spellcheck="false" />
+            <div class="err-text" id="ip-err">Invalid IP address</div>
+          </div>
+          <div class="input-row" id="row-mask">
+            <div class="input-label">Subnet Mask</div>
+            <input id="mask" type="text" inputmode="decimal" placeholder="255.255.255.0" autocomplete="off"
+              spellcheck="false" />
+            <div class="err-text" id="mask-err">Invalid subnet mask</div>
+          </div>
+        </div>
+
+        <!-- Button -->
+        <button class="calc-btn" id="calc-btn" onclick="calculate()">→ Calculate</button>
+
+        <!-- Results -->
+        <div class="results-panel" id="results">
+
+          <div class="highlight-card">
+            <div class="hc-label">Network Address</div>
+            <div class="hc-row">
+              <div class="hc-value" id="hc-net">──.──.──.──</div>
+              <div class="hc-hosts" id="hc-hosts">── hosts</div>
+            </div>
+          </div>
+
+          <div class="data-grid">
+            <div class="data-row">
+              <div class="data-key">Broadcast</div>
+              <div class="data-val" id="r-broadcast">──</div>
+            </div>
+            <div class="data-row">
+              <div class="data-key">First Host</div>
+              <div class="data-val accent" id="r-first">──</div>
+            </div>
+            <div class="data-row">
+              <div class="data-key">Last Host</div>
+              <div class="data-val accent" id="r-last">──</div>
+            </div>
+            <div class="data-row">
+              <div class="data-key">Subnet Mask</div>
+              <div class="data-val" id="r-mask">──</div>
+            </div>
+            <div class="data-row">
+              <div class="data-key">Wildcard</div>
+              <div class="data-val" id="r-wild">──</div>
+            </div>
+            <div class="data-row">
+              <div class="data-key">CIDR</div>
+              <div class="data-val accent" id="r-cidr">──</div>
+            </div>
+          </div>
+
+          <div class="bits-section">
+            <div class="bits-section-title">Bitwise AND · IP ∧ Mask → Network</div>
+            <div class="bits-row">
+              <div class="bits-lbl">IP</div>
+              <div class="bits-visual" id="b-ip"></div>
+            </div>
+            <div class="bits-row">
+              <div class="bits-lbl">Mask</div>
+              <div class="bits-visual" id="b-mask"></div>
+            </div>
+            <hr class="bits-rule">
+            <div class="bits-row">
+              <div class="bits-lbl">Network</div>
+              <div class="bits-visual" id="b-net"></div>
+            </div>
+          </div>
+
+          <!-- Did You Know? Tip Panel -->
+          <div class="tip-panel" id="tip-panel">
+            <div class="tip-icon">💡</div>
+            <div class="tip-body">
+              <div class="tip-label">Did You Know?</div>
+              <div class="tip-text" id="tip-text"></div>
+              <div class="tip-progress"><div class="tip-progress-bar" id="tip-progress-bar"></div></div>
+            </div>
+            <button class="tip-refresh-btn" id="tip-refresh-btn" onclick="nextTip()" title="Next tip">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+            </button>
+          </div>
+
+        </div><!-- /results -->
+
+      </div><!-- /card -->
+    </div><!-- /col-right -->
+
+  </div><!-- /page -->
+
+  <script>
+    /* ── THEME TOGGLE LOGIC ─────────────────────── */
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isLight = html.getAttribute('data-theme') === 'light';
+      html.setAttribute('data-theme', isLight ? 'dark' : 'light');
+      document.getElementById('icon-sun').style.display  = isLight ? '' : 'none';
+      document.getElementById('icon-moon').style.display = isLight ? 'none' : '';
+      localStorage.setItem('theme', isLight ? 'dark' : 'light');
+    }
+
+    /* Restore saved preference on load */
+    (function() {
+      const saved = localStorage.getItem('theme');
+      if (saved === 'light') {
+        document.documentElement.setAttribute('data-theme', 'light');
+        document.getElementById('icon-sun').style.display  = 'none';
+        document.getElementById('icon-moon').style.display = '';
+      }
+    })();
+
+    /* ── WATCH WIDGET LOGIC ─────────────────────── */
+    const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    let calcCount = 0;   // total successful calculations
+    let totalHosts = 0;  // cumulative usable hosts resolved
+    const MAX_METER = 50; // meter fills at 50 calculations
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+
+    function tickClock() {
+      const now = new Date();
+      const day = DAYS[now.getDay()];
+      const date = now.getDate();
+      const h = pad2(now.getHours());
+      const m = pad2(now.getMinutes());
+      const s = pad2(now.getSeconds());
+      document.getElementById('watch-date').textContent = `${day} ${date}`;
+      document.getElementById('watch-hhmm').textContent = `${h}:${m}`;
+      document.getElementById('watch-sec').textContent = s;
+    }
+    tickClock();
+    setInterval(tickClock, 1000);
+
+    const NUM_BARS = 50;
+
+    /* Build the segmented bars on page load */
+    (function initBars() {
+      const container = document.getElementById('watch-seg-bars');
+      for (let i = 0; i < NUM_BARS; i++) {
+        const bar = document.createElement('div');
+        bar.className = 'watch-seg-bar';
+        bar.id = 'seg-bar-' + i;
+        container.appendChild(bar);
+      }
+    })();
+
+    function updateWidget(hostsAdded) {
+      calcCount++;
+      totalHosts += hostsAdded;
+
+      /* session badge */
+      document.getElementById('watch-session').textContent =
+        `${calcCount} this session`;
+
+      /* stats inside the bar section */
+      document.getElementById('watch-ip-count').textContent = calcCount + (calcCount === 1 ? ' calc' : ' calcs');
+      document.getElementById('watch-host-count').textContent = totalHosts.toLocaleString();
+
+      /* activate bars one by one — fills up at MAX_METER calculations */
+      const activeBars = Math.round(Math.min(NUM_BARS, (calcCount / MAX_METER) * NUM_BARS));
+      for (let i = 0; i < NUM_BARS; i++) {
+        const bar = document.getElementById('seg-bar-' + i);
+        if (i < activeBars) {
+          bar.classList.add('active');
+        } else {
+          bar.classList.remove('active');
+        }
+      }
+
+      /* completed outputs counter */
+      document.getElementById('watch-outputs').textContent = calcCount;
+
+      /* activate icons */
+      document.getElementById('wi-net').classList.add('active');
+      document.getElementById('wi-ip').classList.add('active');
+    }
+
+    /* ── CALCULATOR LOGIC ───────────────────────── */
+    function parseIP(s) {
+      const p = s.trim().split('.');
+      if (p.length !== 4) return null;
+      const trimmed = p.map(t => t.trim());
+      const n = trimmed.map(Number);
+      if (n.some((v, i) => isNaN(v) || v < 0 || v > 255 || String(v) !== trimmed[i])) return null;
+      return n;
+    }
+    function toInt(p) { return ((p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]) >>> 0; }
+    function toIP(n) { n &= 0xFFFFFFFF; return `${(n >>> 24) & 255}.${(n >>> 16) & 255}.${(n >>> 8) & 255}.${n & 255}`; }
+    function validMask(p) { const inv = (~toInt(p)) >>> 0; return (inv & (inv + 1)) === 0; }
+    function cidrPfx(p) { let c = 0; for (const o of p) for (let i = 7; i >= 0; i--) { if ((o >> i) & 1) c++; else return c; } return c; }
+
+    function renderBits(id, parts) {
+      const el = document.getElementById(id);
+      el.innerHTML = '';
+      parts.forEach((b, i) => {
+        const g = document.createElement('div');
+        g.className = 'bg';
+        for (let j = 7; j >= 0; j--) {
+          const d = document.createElement('div');
+          d.className = 'bit ' + ((b >> j) & 1 ? 'b1' : 'b0');
+          d.textContent = (b >> j) & 1;
+          g.appendChild(d);
+        }
+        el.appendChild(g);
+        if (i < 3) { const s = document.createElement('div'); s.className = 'bsep'; el.appendChild(s); }
+      });
+    }
+
+    /* ── IP CLASS LOGIC ─────────────────────────── */
+    function getIPClass(firstOctet) {
+      if (firstOctet >= 1   && firstOctet <= 126) return 'CLASS A';
+      if (firstOctet >= 128 && firstOctet <= 191) return 'CLASS B';
+      if (firstOctet >= 192 && firstOctet <= 223) return 'CLASS C';
+      if (firstOctet >= 224 && firstOctet <= 239) return 'CLASS D';
+      if (firstOctet >= 240 && firstOctet <= 255) return 'CLASS E';
+      return '─';
+    }
+
+    /* ── HISTORY LOG LOGIC ──────────────────────── */
+    let historyOpen = false;
+    let historyEntries = [];
+
+    function toggleHistory() {
+      historyOpen = !historyOpen;
+      document.getElementById('history-list-wrap').classList.toggle('open', historyOpen);
+      document.getElementById('history-chevron').classList.toggle('open', historyOpen);
+    }
+
+    function addHistoryEntry(ipStr, netIP, cidr, ipClass) {
+      const now = new Date();
+      const ts = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+      const entry = { ipStr, netIP, cidr, ipClass, ts };
+      historyEntries.unshift(entry);
+
+      const list = document.getElementById('history-list');
+      const item = document.createElement('div');
+      item.className = 'history-item';
+      item.innerHTML = `
+        <div class="history-item-left">
+          <div class="history-item-ip">${ipStr}</div>
+          <div class="history-item-net">${netIP} ${cidr}</div>
+        </div>
+        <div class="history-item-right">
+          <div class="history-item-class">${ipClass}</div>
+          <div class="history-item-time">${ts}</div>
+        </div>`;
+      item.addEventListener('click', () => reloadFromHistory(entry));
+      list.insertBefore(item, list.firstChild);
+
+      const countBadge = document.getElementById('hist-count-badge');
+      countBadge.textContent = historyEntries.length;
+
+      // Auto-open history on first entry
+      if (historyEntries.length === 1 && !historyOpen) toggleHistory();
+    }
+
+    function reloadFromHistory(entry) {
+      document.getElementById('ip').value = entry.ipStr;
+      // Derive mask from CIDR prefix — just trigger calculate
+      calculate();
+    }
+
+    function clearHistory() {
+      historyEntries = [];
+      document.getElementById('history-list').innerHTML = '';
+      document.getElementById('hist-count-badge').textContent = '0';
+      // Also reset watch widget session
+      calcCount = 0;
+      totalHosts = 0;
+      document.getElementById('watch-session').textContent = '0 this session';
+      document.getElementById('watch-ip-count').textContent = '0 calcs';
+      document.getElementById('watch-host-count').textContent = '0';
+      document.getElementById('watch-outputs').textContent = '0';
+      for (let i = 0; i < NUM_BARS; i++) {
+        document.getElementById('seg-bar-' + i).classList.remove('active');
+      }
+      document.getElementById('wi-net').classList.remove('active');
+      document.getElementById('wi-ip').classList.remove('active');
+    }
+
+    function calculate() {
+      const ipStr = document.getElementById('ip').value;
+      const mkStr = document.getElementById('mask').value;
+      const rowIP = document.getElementById('row-ip');
+      const rowMask = document.getElementById('row-mask');
+      const ipErrEl = document.getElementById('ip-err');
+      const mkErrEl = document.getElementById('mask-err');
+      let ok = true;
+
+      const ip = parseIP(ipStr);
+      rowIP.classList.toggle('error', !ip);
+      ipErrEl.classList.toggle('show', !ip);
+      if (!ip) ok = false;
+
+      const mk = parseIP(mkStr);
+      const mv = mk && validMask(mk);
+      rowMask.classList.toggle('error', !mv);
+      mkErrEl.classList.toggle('show', !mv);
+      if (!mv) ok = false;
+
+      if (!ok) { document.getElementById('results').classList.remove('visible'); return; }
+
+      const ipI = toInt(ip), mkI = toInt(mk);
+      const netI = (ipI & mkI) >>> 0;
+      const wildI = (~mkI) >>> 0;
+      const bcI = (netI | wildI) >>> 0;
+      const hosts = Math.max(0, wildI - 1);
+      const pre = cidrPfx(mk);
+      const netIP = toIP(netI);
+      const cidr = '/' + pre;
+      const netP = [(netI >>> 24) & 255, (netI >>> 16) & 255, (netI >>> 8) & 255, netI & 255];
+
+      // IP Class
+      const ipClass = getIPClass(ip[0]);
+      const classBadge = document.getElementById('ip-class-badge');
+      classBadge.textContent = ipClass;
+      classBadge.classList.add('visible');
+
+      document.getElementById('net-display').textContent = netIP;
+      const badge = document.getElementById('cidr-badge');
+      badge.textContent = cidr;
+      badge.classList.add('visible');
+      document.getElementById('refresh-btn').classList.add('visible');
+
+      document.getElementById('hc-net').textContent = netIP;
+      document.getElementById('hc-hosts').textContent = hosts.toLocaleString() + ' hosts';
+      document.getElementById('r-broadcast').textContent = toIP(bcI);
+      document.getElementById('r-first').textContent = hosts > 0 ? toIP(netI + 1) : 'N/A';
+      document.getElementById('r-last').textContent = hosts > 0 ? toIP(bcI - 1) : 'N/A';
+      document.getElementById('r-mask').textContent = mkStr.trim();
+      document.getElementById('r-wild').textContent = toIP(wildI);
+      document.getElementById('r-cidr').textContent = cidr;
+
+      renderBits('b-ip', ip);
+      renderBits('b-mask', mk);
+      renderBits('b-net', netP);
+      document.getElementById('results').classList.add('visible');
+
+      /* ── update watch widget ── */
+      updateWidget(hosts);
+
+      /* ── log to history ── */
+      addHistoryEntry(ipStr.trim(), netIP, cidr, ipClass);
+
+      /* ── flip button to 'Calculate New' ── */
+      const btn = document.getElementById('calc-btn');
+      btn.textContent = '＋ Calculate New';
+      btn.classList.add('new-calc');
+      btn.onclick = calcNew;
+    }
+
+    function resetApp() {
+      document.getElementById('ip').value = '';
+      document.getElementById('mask').value = '';
+      ['row-ip', 'row-mask'].forEach(id => document.getElementById(id).classList.remove('error'));
+      ['ip-err', 'mask-err'].forEach(id => document.getElementById(id).classList.remove('show'));
+      document.getElementById('net-display').textContent = '──.──.──.──';
+      const badge = document.getElementById('cidr-badge');
+      badge.textContent = '/──';
+      badge.classList.remove('visible');
+      const classBadgeEl = document.getElementById('ip-class-badge');
+      classBadgeEl.textContent = '';
+      classBadgeEl.classList.remove('visible');
+      document.getElementById('refresh-btn').classList.remove('visible');
+      document.getElementById('results').classList.remove('visible');
+
+      /* ── reset watch widget state ── */
+      calcCount = 0;
+      totalHosts = 0;
+      document.getElementById('watch-session').textContent = '0 this session';
+      document.getElementById('watch-ip-count').textContent = '0 calcs';
+      document.getElementById('watch-host-count').textContent = '0';
+      document.getElementById('watch-outputs').textContent = '0';
+      for (let i = 0; i < NUM_BARS; i++) {
+        document.getElementById('seg-bar-' + i).classList.remove('active');
+      }
+      document.getElementById('wi-net').classList.remove('active');
+      document.getElementById('wi-ip').classList.remove('active');
+
+      /* ── reset history ── */
+      clearHistory();
+      historyEntries = [];
+      document.getElementById('history-list').innerHTML = '';
+      document.getElementById('hist-count-badge').textContent = '0';
+
+      document.getElementById('ip').focus();
+    }
+
+    /* ── CALCULATE NEW — clears inputs only, keeps counters ── */
+    function calcNew() {
+      document.getElementById('ip').value = '';
+      document.getElementById('mask').value = '';
+      ['row-ip', 'row-mask'].forEach(id => document.getElementById(id).classList.remove('error'));
+      ['ip-err', 'mask-err'].forEach(id => document.getElementById(id).classList.remove('show'));
+      document.getElementById('results').classList.remove('visible');
+      document.getElementById('net-display').textContent = '──.──.──.──';
+      const badge = document.getElementById('cidr-badge');
+      badge.textContent = '/──';
+      badge.classList.remove('visible');
+      const classBadgeEl = document.getElementById('ip-class-badge');
+      classBadgeEl.textContent = '';
+      classBadgeEl.classList.remove('visible');
+      document.getElementById('refresh-btn').classList.remove('visible');
+
+      /* Restore button to its original 'Calculate' state */
+      const btn = document.getElementById('calc-btn');
+      btn.textContent = '→ Calculate';
+      btn.classList.remove('new-calc');
+      btn.onclick = calculate;
+
+      document.getElementById('ip').focus();
+    }
+
+    /* ── DID YOU KNOW? TIP LOGIC ─────────────────── */
+    const TIPS = [
+      '/30 masks are used for point-to-point links between two routers — only 2 usable hosts',
+      'A /32 mask means a single host — used in loopback addresses and static routes',
+      'Class A addresses were originally assigned to large organisations and governments',
+      'The wildcard mask is the inverse of the subnet mask — used in Cisco ACLs and OSPF',
+      '255.255.255.0 and /24 mean exactly the same thing — CIDR is just shorthand',
+      'The broadcast address is always the last address in a subnet',
+      'The network address is always the first address in a subnet and cannot be assigned to a host',
+      '127.0.0.1 is the loopback address — it always refers to your own machine',
+      '/25 splits a /24 network into exactly two equal halves',
+      'CIDR replaced the old Class A, B, C system in 1993 to stop wasting IP addresses'
+    ];
+
+    let currentTipIndex = 0;
+    let tipTimer = null;
+    let tipProgressTimer = null;
+
+    function showTip(index) {
+      currentTipIndex = ((index % TIPS.length) + TIPS.length) % TIPS.length;
+      document.getElementById('tip-text').textContent = TIPS[currentTipIndex];
+      resetTipProgress();
+    }
+
+    function nextTip() {
+      showTip(currentTipIndex + 1);
+      clearInterval(tipTimer);
+      tipTimer = setInterval(() => { showTip(currentTipIndex + 1); }, 15000);
+    }
+
+    function resetTipProgress() {
+      const bar = document.getElementById('tip-progress-bar');
+      bar.style.transition = 'none';
+      bar.style.transform = 'scaleX(1)';
+      // Force reflow then animate
+      bar.offsetWidth;
+      bar.style.transition = 'transform 15s linear';
+      bar.style.transform = 'scaleX(0)';
+    }
+
+    // Init tips
+    (function initTips() {
+      // Shuffle starting tip
+      currentTipIndex = Math.floor(Math.random() * TIPS.length);
+      document.getElementById('tip-text').textContent = TIPS[currentTipIndex];
+      // Start progress after a tiny delay so the transition fires
+      setTimeout(resetTipProgress, 100);
+      tipTimer = setInterval(() => { showTip(currentTipIndex + 1); }, 15000);
+    })();
+
+    ['ip', 'mask'].forEach(id =>
+      document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') calculate(); })
+    );
+  </script>
+</body>
+
+</html>
